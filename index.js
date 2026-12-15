@@ -3,7 +3,7 @@ let fs = require("fs");
 // let content = fs.readFileSync("a.txt","utf-8");
 // console.log(content)
 
-function write(err){
+/*function write(err){
     if(err){
         console.log("Failed to create File")
     }
@@ -49,9 +49,30 @@ fs.writeFile('student.txt' , "My name - Shubham Jaiswal , College Name - JUET" ,
 }
 });
 
+*/
+
+function add (a,b){
+    return a+b;
+}
 
 
+function sub (a,b){
+    return a-b;
+}
+
+function div (a,b){
+    return a/b;
+}
 
 
+function mult (a,b){
+    return a*b;
+}
+
+function calculate( a, b, op){
+    let answer = op(a,b)
+    console.log(answer);
+}
 
 
+calculate(12,3,add);
