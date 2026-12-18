@@ -8,10 +8,6 @@
 
 const fs = require("fs");
 
-function main(){
-    console.log("Done hai main bhi");
-}
-
 function writeFileContent(fileName, fileContent){
     return new Promise((resolve,reject)=>{
         fs.writeFile(fileName,fileContent , err =>{

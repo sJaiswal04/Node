@@ -7,6 +7,12 @@ const rl = readline.createInterface({
 });
 
 
+let tasks = {
+    "id":"",
+    "title":"",
+    "completed":""
+}
+
 function showMenu() {
     console.log("===== TASK MANAGER ===== \n 1. Add Task \n 2. View Tasks \n 3. Exit");
 
@@ -25,9 +31,6 @@ function showMenu() {
                 })
             })
 
-            // Ask for task
-            // Append task to file
-            // Call showMenu() again
 
         }
 
