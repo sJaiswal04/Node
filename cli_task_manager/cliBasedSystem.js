@@ -5,14 +5,11 @@ const rl = readline.createInterface({
     input:process.stdin,
     output:process.stdout
 });
-
-
 let tasks = {
     "id":"",
     "title":"",
     "completed":""
 }
-
 function showMenu() {
     console.log("===== TASK MANAGER ===== \n 1. Add Task \n 2. View Tasks \n 3. Exit");
 
@@ -30,10 +27,7 @@ function showMenu() {
                     }
                 })
             })
-
-
         }
-
         else if (value == 2) {
             fs.readFile('task.txt','utf-8',(err,data)=>{
                 if(err){
@@ -44,23 +38,14 @@ function showMenu() {
                     showMenu();
                 }
             })
-        
-
         }
-
         else if (value == 3) {
             rl.close();
-    
-
         }
-
         else {
             console.log("Enter a valid choice");
             showMenu();
-
         }
     });
-
 }
-
 showMenu();
