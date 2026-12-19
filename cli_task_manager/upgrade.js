@@ -1,68 +1,96 @@
-const fs = require("fs");
-const { exit } = require("process");
+
+const fs = require("fs/promises");
 const readline = require("readline");
+
 const rl = readline.createInterface({
-    input:process.stdin,
-    output:process.stdout
+    input: process.stdin,
+    output: process.stdout
 });
-let tasks = {
-    "id":"",
-    "title":"",
-    "completed":""
-}
 
 async function writeTasks() {
-        rl.question('Enter your task:',async (input)=>{
-            try{
-                // reading the existing json
-                const data = await fs.readFile('task.json','utf-8')
+    rl.question('Enter your task: ', async (input) => {
+        try {
+            let data_coming = [];
 
-                //converting it into js value
-                let data_coming = JSON.parse(data);
-
-                //pushing the data
-                data_coming.push(input);
-
-                await fs.writeFile('task.json',JSON.stringify(data_coming,null,2))
+            // Try reading the existing JSON file
+            try {
+                const data = await fs.readFile('task.json', 'utf-8');
+                data_coming = JSON.parse(data);
+            } 
+            catch (err) {
+                if (err.code !== 'ENOENT') {
+                    throw err;
+                }
+                // If file doesn't exist, keep the empty array
             }
-            catch(err){
-                console.log(err);
-            }
-        })
-    }   
 
+            // Create new task
+            const newTask = {
+                id: data_coming.length + 1,
+                title: input,
+                completed: false
+            };
 
-async function viewTasks() {
-    try{
-        const data = await fs.readFile('task.json','utf-8')
-        let data_coming = JSON.parse(data);
-        console.log(data_coming);
-    }
-    catch(err){
-        console.log(err);
-    }
+            // Add task to array
+            data_coming.push(newTask);
+
+            // Save updated array
+            await fs.writeFile(
+                'task.json',
+                JSON.stringify(data_coming, null, 2)
+            );
+
+            console.log("Task added successfully!");
+
+        } 
+        catch (err) {
+            console.log(err);
+        }
+
+        showMenu();
+    });
 }
 
+async function viewTasks() {
+    try {
+        const data = await fs.readFile('task.json', 'utf-8');
+        const data_coming = JSON.parse(data);
 
+        data_coming.forEach((task) => {
+            console.log(
+                `${task.id}. ${task.title} - ${task.completed ? "Completed" : "Pending"}`
+            );
+        });
+    } 
+    catch (err) {
+        if (err.code === 'ENOENT') {
+            console.log("No tasks found!");
+        } else {
+            console.log(err);
+        }
+    }
+
+    showMenu();
+}
 
 function showMenu() {
     console.log("===== TASK MANAGER ===== \n 1. Add Task \n 2. View Tasks \n 3. Exit");
 
     rl.question("Enter your choice: ", (value) => {
-        if(value == 1){
+        if (value == 1) {
             writeTasks();
         }
-        else if( value == 2){
+        else if (value == 2) {
             viewTasks();
         }
-        else if( value == 3){
+        else if (value == 3) {
             rl.close();
         }
-        else{
+        else {
             console.log("Enter a valid choice");
             showMenu();
         }
-        
     });
 }
+
 showMenu();
