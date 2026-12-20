@@ -24,9 +24,12 @@ async function writeTasks() {
                 // If file doesn't exist, keep the empty array
             }
 
+            //id generation
+            const newId = data_coming.length>0? Math.max(...data_coming.map(task=>task.id))+1:1;
+
             // Create new task
             const newTask = {
-                id: data_coming.length + 1,
+                id: newId,
                 title: input,
                 completed: false
             };
