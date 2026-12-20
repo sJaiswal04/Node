@@ -46,7 +46,7 @@ async function writeTasks() {
         catch (err) {
             console.log(err);
         }
-
+        console.log("\n");
         showMenu();
     });
 }
@@ -69,12 +69,44 @@ async function viewTasks() {
             console.log(err);
         }
     }
-
+    console.log("\n")
     showMenu();
 }
 
+async function completeTask() {
+    rl.question("Enter the task number :" , async (input)=>{
+        try{
+            let data = await fs.readFile('task.json' ,'utf-8')
+            let data_modelling = JSON.parse(data);
+
+            let found = false;
+
+            for (let index = 0; index < data_modelling.length; index++) {
+                if(Number(input) == data_modelling[index].id){
+                    data_modelling[index].completed = true;
+                    found = true;
+                    break;
+                }
+            }
+            if(found){
+                await fs.writeFile('task.json', JSON.stringify(data_modelling, null, 2));
+                console.log("Task marked as completed!");
+            }
+            else{
+                console.log("Enter a valid task id")
+            }
+            
+        }
+        catch(err){
+            console.log(err);
+        }
+        console.log("\n")
+        showMenu();
+    })
+}
+
 function showMenu() {
-    console.log("===== TASK MANAGER ===== \n 1. Add Task \n 2. View Tasks \n 3. Exit");
+    console.log("===== TASK MANAGER ===== \n 1. Add Task \n 2. View Tasks \n 3. Compete Task \n 4. Exit");
 
     rl.question("Enter your choice: ", (value) => {
         if (value == 1) {
@@ -83,11 +115,16 @@ function showMenu() {
         else if (value == 2) {
             viewTasks();
         }
-        else if (value == 3) {
+        else if (value == 3){
+            
+            completeTask();
+        }
+        else if (value == 4) {
             rl.close();
         }
         else {
             console.log("Enter a valid choice");
+            console.log("============================")
             showMenu();
         }
     });
