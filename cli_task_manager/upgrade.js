@@ -79,8 +79,6 @@ async function completeTask() {
             let data = await fs.readFile('task.json' ,'utf-8')
             let data_modelling = JSON.parse(data);
 
-            let found = false;
-
             // for (let index = 0; index < data_modelling.length; index++) {
             //     if(Number(input) == data_modelling[index].id){
             //         data_modelling[index].completed = true;
@@ -110,6 +108,29 @@ async function completeTask() {
     })
 }
 
+
+async function deleteTask() {
+    rl.question("Enter the task id you want to delete :" , async (input)=>{
+        try{
+            const data = await fs.readFile('task.json' , 'utf-8')
+            let data_coming = JSON.parse(data);
+
+            const updateTasks = data_coming.filter((task)=>{
+                return task.id !== Number(input);
+            })
+
+            await fs.writeFile('task.json', JSON.stringify(updateTasks, null, 2));
+                console.log("updation of list is completed!");
+        }
+        catch(err){
+            console.log(err);
+        }
+
+        showMenu();
+    })
+}
+
+
 function showMenu() {
     console.log("===== TASK MANAGER ===== \n 1. Add Task \n 2. View Tasks \n 3. Compete Task \n 4. Delete Task \n 5. Exit");
 
@@ -121,10 +142,12 @@ function showMenu() {
             viewTasks();
         }
         else if (value == 3){
-            
             completeTask();
         }
-        else if (value == 4) {
+        else if( value == 4){
+            deleteTask();
+        }
+        else if (value == 5) {
             rl.close();
         }
         else {
