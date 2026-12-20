@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Manager — task.json GUI Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* =====================================================================
+       Theme Tokens — Carbon Teal (Dark) & Daylight Teal (Light)
+       Zero indigo/violet/purple anywhere.
+    ===================================================================== */
+    :root {
+      /* Light Mode: Daylight Teal */
+      --bg-canvas: #f2f6f5;
+      --bg-card: #ffffff;
+      --bg-elevated: #f8fbfa;
+      --bg-subtle: #eaf1ef;
+      --bg-hover: #e1ebe8;
+      --bg-header: rgba(242, 246, 245, 0.92);
+      --border-hairline: #d5e0de;
+      --border-strong: #b4c8c4;
+      --text-primary: #0f1f1e;
+      --text-secondary: #48605e;
+      --text-muted: #677f7d;
+
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --accent-soft: rgba(15, 118, 110, 0.11);
+      --accent-text-on-solid: #ffffff;
+      --focus-ring: #0d9488;
+
+      --completed-fg: #047857;
+      --completed-bg: rgba(16, 185, 129, 0.13);
+      --completed-border: rgba(16, 185, 129, 0.30);
+
+      --pending-fg: #b45309;
+      --pending-bg: rgba(245, 158, 11, 0.14);
+      --pending-border: rgba(245, 158, 11, 0.32);
+
+      --danger-fg: #be123c;
+      --danger-bg: rgba(225, 29, 72, 0.10);
+      --danger-border: rgba(225, 29, 72, 0.25);
+
+      /* Light Mode JSON Syntax */
+      --json-brace: #5b7370;
+      --json-key: #0f766e;
+      --json-string: #9a5b08;
+      --json-number: #c2410c;
+      --json-bool-true: #047857;
+      --json-bool-false: #be123c;
+      --json-gutter: #839a97;
+    }
+
+    html.dark {
+      /* Dark Mode: Carbon Teal / Forest Slate */
+      --bg-canvas: #0b1010;
+      --bg-card: #121a1a;
+      --bg-elevated: #162020;
+      --bg-subtle: #101717;
+      --bg-hover: #1b2727;
+      --bg-header: rgba(11, 16, 16, 0.90);
+      --border-hairline: #253636;
+      --border-strong: #2dd4bf;
+      --text-primary: #ecf4f3;
+      --text-secondary: #94aba9;
+      --text-muted: #637a78;
+
+      --accent: #14b8a6;
+      --accent-hover: #0d9488;
+      --accent-soft: rgba(20, 184, 166, 0.14);
+      --accent-text-on-solid: #04211d;
+      --focus-ring: #2dd4bf;
+
+      --completed-fg: #34d399;
+      --completed-bg: rgba(52, 211, 153, 0.14);
+      --completed-border: rgba(52, 211, 153, 0.30);
+
+      --pending-fg: #fbbf24;
+      --pending-bg: rgba(251, 191, 36, 0.14);
+      --pending-border: rgba(251, 191, 36, 0.30);
+
+      --danger-fg: #fb7185;
+      --danger-bg: rgba(251, 113, 133, 0.12);
+      --danger-border: rgba(251, 113, 133, 0.28);
+
+      /* Dark Mode JSON Syntax */
+      --json-brace: #7d9693;
+      --json-key: #5eead4;
+      --json-string: #fcd34d;
+      --json-number: #fb923c;
+      --json-bool-true: #34d399;
+      --json-bool-false: #fb7185;
+      --json-gutter: #4f6664;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Full-Viewport Desktop Shell (>= 1024px) */
+    @media (min-width: 1024px) {
+      html,
+      body {
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      #app-shell {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      #main-workspace {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 20px 24px 14px 24px;
+      }
+
+      #layout-grid {
+        flex: 1;
+        min-height: 0;
+        height: 100%;
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(400px, 0.95fr);
+        gap: 22px;
+      }
+
+      #layout-grid.inspector-closed {
+        grid-template-columns: 1fr;
+      }
+
+      #workspace-column,
+      #inspector-panel {
+        height: 100%;
+        min-height: 0;
+      }
+    }
+
+    /* Mobile / Tablet (< 1024px) */
+    @media (max-width: 1023px) {
+      #app-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      #main-workspace {
+        flex: 1;
+        padding: 16px;
+      }
+
+      #layout-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+    }
+
+    /* Surface Utility Classes */
+    .surface-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .surface-elevated {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .surface-subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .btn-accent {
+      background-color: var(--accent);
+      color: var(--accent-text-on-solid);
+      transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+    }
+    .btn-accent:hover {
+      background-color: var(--accent-hover);
+      color: #ffffff;
+    }
+
+    .badge-completed {
+      background-color: var(--completed-bg);
+      color: var(--completed-fg);
+      border: 1px solid var(--completed-border);
+    }
+    .badge-pending {
+      background-color: var(--pending-bg);
+      color: var(--pending-fg);
+      border: 1px solid var(--pending-border);
+    }
+    .badge-danger {
+      background-color: var(--danger-bg);
+      color: var(--danger-fg);
+      border: 1px solid var(--danger-border);
+    }
+
+    /* Custom Scrollbars matching Carbon Teal */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-hairline);
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+
+    /* Safe DOM-built Syntax Highlighting */
+    .json-key { color: var(--json-key); font-weight: 500; }
+    .json-string { color: var(--json-string); }
+    .json-number { color: var(--json-number); }
+    .json-bool-true { color: var(--json-bool-true); font-weight: 600; }
+    .json-bool-false { color: var(--json-bool-false); font-weight: 600; }
+    .json-null { color: var(--json-brace); font-style: italic; }
+    .json-brace { color: var(--json-brace); }
+
+    .json-line {
+      display: flex;
+      align-items: flex-start;
+      line-height: 1.72;
+    }
+    .json-line:hover {
+      background-color: var(--bg-hover);
+      border-radius: 4px;
+    }
+    .json-line-num {
+      width: 38px;
+      padding-right: 14px;
+      text-align: right;
+      color: var(--json-gutter);
+      user-select: none;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .json-line-content {
+      flex: 1;
+      min-width: 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    /* Task Row Hover & Animation */
+    .task-row:hover {
+      background-color: var(--bg-hover);
+    }
+
+    @keyframes taskEnter {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-task-enter {
+      animation: taskEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Focus rings */
+    .focus-ring:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="w-full">
+
+  <!-- Hidden file input for importing task.json -->
+  <input id="import-file-input" type="file" accept=".json,application/json" class="hidden" aria-label="Import task.json file" />
+
+  <div id="app-shell">
+    <!-- =========================================================
+         TOP HEADER (68px pinned full-width)
+    ========================================================== -->
+    <header class="shrink-0 sticky top-0 z-30 backdrop-blur-md border-b border-[var(--border-hairline)]" style="background-color: var(--bg-header); height: 68px;">
+      <div class="w-full h-full flex items-center justify-between gap-4" style="padding: 0 24px;">
+        <!-- Brand & Status Badges -->
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div
+            class="rounded-xl flex items-center justify-center shrink-0"
+            style="width: 38px; height: 38px; background-color: var(--accent-soft); border: 1px solid var(--completed-border); color: var(--accent);"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 11l3 3L22 4" />
+              <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" />
+            </svg>
+          </div>
+          <div class="flex items-center gap-2.5 min-w-0 flex-wrap">
+            <h1 class="font-bold tracking-tight truncate" style="font-size: 21px; color: var(--text-primary);">Task Manager</h1>
+            <span
+              class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-md font-mono font-medium surface-subtle"
+              style="font-size: 13px; color: var(--text-secondary);"
+            >
+              task.json
+            </span>
+            <button
+              id="sync-mode-badge"
+              type="button"
+              title="Click to check for local Node.js API (/api/tasks)"
+              class="inline-flex items-center gap-2 px-3 py-1 rounded-full font-mono font-medium badge-pending cursor-pointer transition-opacity hover:opacity-90"
+              style="font-size: 13px;"
+            >
+              <span id="sync-mode-dot" class="w-2 h-2 rounded-full" style="background-color: var(--pending-fg);"></span>
+              <span id="sync-mode-label">Local Storage</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Header Controls (40px tall, generous padding) -->
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button
+            id="header-search-btn"
+            type="button"
+            class="hidden md:inline-flex items-center gap-2 rounded-xl surface-card hover:bg-[var(--bg-hover)] transition-colors focus-ring font-medium"
+            style="height: 40px; padding: 0 14px; font-size: 14px; color: var(--text-secondary);"
+            aria-label="Focus search input"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <span>Search</span>
+            <kbd class="px-1.5 py-0.5 rounded surface-subtle font-mono text-[11px]">/</kbd>
+          </button>
+
+          <button
+            id="header-import-btn"
+            type="button"
+            title="Import task.json"
+            aria-label="Import task.json"
+            class="inline-flex items-center gap-2 rounded-xl font-medium surface-card hover:bg-[var(--bg-hover)] transition-colors focus-ring"
+            style="height: 40px; padding: 0 15px; font-size: 14px; color: var(--text-secondary);"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <span class="hidden sm:inline">Import</span>
+          </button>
+
+          <button
+            id="header-export-btn"
+            type="button"
+            title="Download task.json"
+            aria-label="Download task.json"
+            class="inline-flex items-center gap-2 rounded-xl font-medium surface-card hover:bg-[var(--bg-hover)] transition-colors focus-ring"
+            style="height: 40px; padding: 0 15px; font-size: 14px; color: var(--text-secondary);"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span class="hidden sm:inline">Export</span>
+          </button>
+
+          <button
+            id="toggle-inspector-btn"
+            type="button"
+            title="Toggle task.json Inspector"
+            aria-label="Toggle task.json Inspector"
+            class="inline-flex items-center gap-2 rounded-xl font-medium surface-card hover:bg-[var(--bg-hover)] transition-colors focus-ring"
+            style="height: 40px; padding: 0 15px; font-size: 14px; color: var(--text-secondary);"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 18 22 12 16 6" />
+              <polyline points="8 6 2 12 8 18" />
+            </svg>
+            <span class="hidden lg:inline">Inspector</span>
+          </button>
+
+          <button
+            id="theme-toggle-btn"
+            type="button"
+            title="Toggle dark/light theme"
+            aria-label="Toggle dark/light theme"
+            class="inline-flex items-center justify-center rounded-xl surface-card hover:bg-[var(--bg-hover)] transition-colors focus-ring"
+            style="width: 40px; height: 40px; color: var(--text-secondary);"
+          >
+            <svg class="hidden dark:block" style="width: 19px; height: 19px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5" />
+              <line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" />
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+              <line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" />
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+            </svg>
+            <svg class="block dark:hidden" style="width: 19px; height: 19px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         FULL-HEIGHT TWO-COLUMN WORKSPACE
+    ========================================================== -->
+    <main id="main-workspace" class="w-full">
+      <div id="layout-grid">
+
+        <!-- LEFT COLUMN: Tasks Workspace (~58%) -->
+        <section id="workspace-column" class="flex flex-col gap-4 sm:gap-5 min-w-0">
+
+          <!-- KPI Summary Card -->
+          <div class="surface-card rounded-2xl shrink-0 flex flex-col gap-5" style="padding: 22px 26px;">
+            <div class="grid grid-cols-3 gap-4 sm:gap-6">
+              <div class="flex flex-col gap-1.5">
+                <span class="font-semibold uppercase tracking-wider" style="font-size: 12px; color: var(--text-muted);">Total Tasks</span>
+                <span id="stat-total" class="font-mono font-bold tracking-tight tabular-nums leading-none" style="font-size: 42px; color: var(--text-primary);">0</span>
+              </div>
+              <div class="flex flex-col gap-1.5 pl-4 sm:pl-6" style="border-left: 1px solid var(--border-hairline);">
+                <span class="font-semibold uppercase tracking-wider" style="font-size: 12px; color: var(--completed-fg);">Completed</span>
+                <span id="stat-completed" class="font-mono font-bold tracking-tight tabular-nums leading-none" style="font-size: 42px; color: var(--completed-fg);">0</span>
+              </div>
+              <div class="flex flex-col gap-1.5 pl-4 sm:pl-6" style="border-left: 1px solid var(--border-hairline);">
+                <span class="font-semibold uppercase tracking-wider" style="font-size: 12px; color: var(--pending-fg);">Pending</span>
+                <span id="stat-pending" class="font-mono font-bold tracking-tight tabular-nums leading-none" style="font-size: 42px; color: var(--pending-fg);">0</span>
+              </div>
+            </div>
+
+            <!-- Progress Bar (11px tall) -->
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between" style="font-size: 14px;">
+                <span class="font-medium" style="color: var(--text-secondary);">Completion Progress</span>
+                <span id="stat-percent" class="font-mono font-semibold" style="color: var(--text-primary);">0% complete</span>
+              </div>
+              <div class="w-full rounded-full overflow-hidden surface-subtle" style="height: 11px;">
+                <div
+                  id="progress-bar-fill"
+                  class="h-full rounded-full transition-all duration-500 ease-out"
+                  style="width: 0%; background: linear-gradient(90deg, var(--accent) 0%, #34d399 100%);"
+                ></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Add Task Bar (56px input container) -->
+          <form id="add-task-form" class="surface-card rounded-2xl shrink-0 flex flex-col gap-2" style="padding: 14px 18px;" novalidate>
+            <div class="flex items-center gap-3">
+              <div
+                class="flex-1 flex items-center gap-3 px-4 rounded-xl surface-subtle focus-within:border-[var(--focus-ring)] transition-colors min-w-0"
+                style="height: 56px;"
+              >
+                <svg class="w-5 h-5 shrink-0" style="color: var(--text-muted);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                <input
+                  id="new-task-input"
+                  type="text"
+                  placeholder="Add a new task..."
+                  autocomplete="off"
+                  class="flex-1 bg-transparent focus:outline-none min-w-0"
+                  style="font-size: 16px; color: var(--text-primary);"
+                  aria-label="New task title"
+                />
+                <span
+                  id="next-id-preview"
+                  class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-lg font-mono font-medium surface-card shrink-0"
+                  style="font-size: 13.5px; color: var(--text-secondary);"
+                  title="Next auto-generated ID matching Math.max(...ids) + 1"
+                >
+                  Next ID: #1
+                </span>
+              </div>
+              <button
+                type="submit"
+                class="btn-accent inline-flex items-center justify-center gap-2 rounded-xl font-semibold shrink-0 focus-ring cursor-pointer shadow-sm"
+                style="height: 48px; padding: 0 26px; font-size: 15px;"
+              >
+                <span>Add Task</span>
+              </button>
+            </div>
+            <p id="add-task-error" class="hidden px-2 text-sm font-medium" style="color: var(--danger-fg);">
+              Please enter a task title before adding.
+            </p>
+          </form>
+
+          <!-- Filter, Search & Sort Toolbar (44px tall controls) -->
+          <div class="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <!-- Segmented Filter Pills -->
+            <div class="inline-flex items-center p-1 rounded-xl surface-card self-start" style="height: 44px;" role="tablist" aria-label="Filter tasks">
+              <button
+                type="button"
+                data-filter="all"
+                class="filter-tab h-full px-4 rounded-lg font-semibold transition-all flex items-center gap-2 cursor-pointer"
+                style="font-size: 14px; background-color: var(--accent); color: var(--accent-text-on-solid);"
+                role="tab"
+                aria-selected="true"
+              >
+                <span>All</span>
+                <span id="count-all" class="font-mono text-[12.5px] opacity-90">0</span>
+              </button>
+              <button
+                type="button"
+                data-filter="pending"
+                class="filter-tab h-full px-4 rounded-lg font-medium transition-all flex items-center gap-2 cursor-pointer"
+                style="font-size: 14px; color: var(--text-secondary);"
+                role="tab"
+                aria-selected="false"
+              >
+                <span>Pending</span>
+                <span id="count-pending" class="font-mono text-[12.5px] opacity-80">0</span>
+              </button>
+              <button
+                type="button"
+                data-filter="completed"
+                class="filter-tab h-full px-4 rounded-lg font-medium transition-all flex items-center gap-2 cursor-pointer"
+                style="font-size: 14px; color: var(--text-secondary);"
+                role="tab"
+                aria-selected="false"
+              >
+                <span>Completed</span>
+                <span id="count-completed" class="font-mono text-[12.5px] opacity-80">0</span>
+              </button>
+            </div>
+
+            <!-- Search & Sort Controls -->
+            <div class="flex items-center gap-2.5 flex-1 sm:justify-end min-w-0">
+              <div class="relative flex-1 sm:max-w-[270px]">
+                <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style="color: var(--text-muted);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input
+                  id="search-input"
+                  type="text"
+                  placeholder="Search or #id..."
+                  aria-label="Search tasks by title or ID"
+                  class="w-full pl-10 pr-8 rounded-xl surface-card focus:outline-none focus:border-[var(--focus-ring)] transition-colors"
+                  style="height: 44px; font-size: 14.5px; color: var(--text-primary);"
+                />
+                <button
+                  id="clear-search-btn"
+                  type="button"
+                  aria-label="Clear search"
+                  class="hidden absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
+                  style="color: var(--text-muted);"
+                >
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
+              </div>
+
+              <select
+                id="sort-select"
+                aria-label="Sort tasks"
+                class="px-3.5 rounded-xl surface-card focus:outline-none focus:border-[var(--focus-ring)] cursor-pointer shrink-0 font-medium"
+                style="height: 44px; font-size: 14px; color: var(--text-secondary);"
+              >
+                <option value="id-asc">ID: Ascending</option>
+                <option value="id-desc">ID: Descending</option>
+                <option value="pending-first">Status: Pending First</option>
+                <option value="completed-first">Status: Completed First</option>
+                <option value="title-asc">Title: A–Z</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Expandable Scrollable Task List Card (stretches to bottom edge) -->
+          <div class="surface-card rounded-2xl overflow-hidden flex flex-col flex-1 min-h-[260px]">
+            <div class="shrink-0 px-5 py-3.5 border-b border-[var(--border-hairline)] flex items-center justify-between surface-elevated" style="font-size: 13.5px;">
+              <span id="list-summary" class="font-mono font-medium" style="color: var(--text-secondary);">Showing 0 tasks</span>
+              <button
+                id="clear-completed-btn"
+                type="button"
+                class="hidden font-semibold transition-opacity hover:opacity-80 cursor-pointer"
+                style="color: var(--danger-fg);"
+              >
+                Clear Completed
+              </button>
+            </div>
+
+            <div class="flex-1 min-h-0 overflow-y-auto">
+              <ul id="task-list" class="divide-y" style="border-color: var(--border-hairline);" role="list"></ul>
+
+              <!-- Empty State -->
+              <div id="empty-state" class="hidden py-16 px-6 text-center flex flex-col items-center justify-center gap-3.5 h-full">
+                <div class="w-14 h-14 rounded-2xl surface-subtle flex items-center justify-center" style="color: var(--accent);">
+                  <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="3" />
+                    <path d="M9 12l2 2 4-4" />
+                  </svg>
+                </div>
+                <div class="flex flex-col gap-1">
+                  <p id="empty-title" class="text-lg font-semibold" style="color: var(--text-primary);">No tasks yet</p>
+                  <p id="empty-subtitle" class="text-sm max-w-sm mx-auto" style="color: var(--text-muted);">
+                    Add your first task above or load starter developer tasks to get going.
+                  </p>
+                </div>
+                <button
+                  id="empty-action-btn"
+                  type="button"
+                  class="mt-1 px-4 py-2.5 rounded-xl text-sm font-semibold surface-elevated cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
+                  style="color: var(--accent);"
+                >
+                  Load Starter Tasks
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN: Full-Height task.json Inspector & CLI Log (~42%) -->
+        <aside id="inspector-panel" class="flex flex-col min-w-0">
+          <div class="surface-card rounded-2xl overflow-hidden flex flex-col flex-1 min-h-[420px] h-full">
+            <!-- Tabbed Inspector Header (48px tall) -->
+            <div class="shrink-0 border-b border-[var(--border-hairline)] surface-elevated flex items-center justify-between gap-2" style="height: 48px; padding: 0 18px;">
+              <div class="inline-flex items-center gap-1.5 h-full" role="tablist">
+                <button
+                  type="button"
+                  data-tab="json"
+                  class="inspector-tab px-3.5 py-1.5 rounded-lg font-semibold font-mono transition-colors cursor-pointer"
+                  style="font-size: 14.5px; background-color: var(--accent-soft); color: var(--accent); border: 1px solid var(--completed-border);"
+                >
+                  task.json
+                </button>
+                <button
+                  type="button"
+                  data-tab="cli"
+                  class="inspector-tab px-3.5 py-1.5 rounded-lg font-medium font-mono transition-colors cursor-pointer border border-transparent"
+                  style="font-size: 14.5px; color: var(--text-secondary);"
+                >
+                  CLI Log
+                </button>
+              </div>
+
+              <!-- JSON tab actions (34px tall) -->
+              <div id="json-toolbar-actions" class="flex items-center gap-2">
+                <button
+                  id="toggle-raw-edit-btn"
+                  type="button"
+                  class="px-3 rounded-lg font-medium surface-subtle hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                  style="height: 34px; font-size: 13px; color: var(--text-primary);"
+                  title="Edit raw task.json"
+                >
+                  Edit Raw
+                </button>
+                <button
+                  id="copy-json-btn"
+                  type="button"
+                  class="px-3 rounded-lg font-medium surface-subtle hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                  style="height: 34px; font-size: 13px; color: var(--text-primary);"
+                  title="Copy JSON to clipboard"
+                >
+                  Copy
+                </button>
+              </div>
+
+              <!-- CLI tab actions (34px tall) -->
+              <div id="cli-toolbar-actions" class="hidden flex items-center gap-2">
+                <button
+                  id="run-view-tasks-btn"
+                  type="button"
+                  class="px-3 rounded-lg font-semibold transition-colors cursor-pointer"
+                  style="height: 34px; font-size: 13px; background-color: var(--accent-soft); color: var(--accent);"
+                >
+                  viewTasks()
+                </button>
+                <button
+                  id="clear-log-btn"
+                  type="button"
+                  class="px-3 rounded-lg font-medium surface-subtle hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                  style="height: 34px; font-size: 13px; color: var(--text-secondary);"
+                >
+                  Clear Log
+                </button>
+              </div>
+            </div>
+
+            <!-- JSON Viewer / Raw Editor Tab -->
+            <div id="tab-content-json" class="flex flex-col flex-1 min-h-0">
+              <!-- Safe DOM-built syntax-highlighted view with line numbers & pre-wrap -->
+              <div
+                id="json-viewer"
+                class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden font-mono select-text"
+                style="font-size: 14.5px; padding: 20px 24px; background-color: var(--bg-subtle);"
+              ></div>
+
+              <!-- Raw JSON Editor view -->
+              <div id="json-raw-editor" class="hidden flex-col flex-1 min-h-0">
+                <textarea
+                  id="raw-json-textarea"
+                  spellcheck="false"
+                  aria-label="Raw task.json editor"
+                  class="flex-1 min-h-0 w-full font-mono focus:outline-none resize-none"
+                  style="font-size: 14.5px; line-height: 1.72; padding: 20px 24px; background-color: var(--bg-subtle); color: var(--text-primary);"
+                ></textarea>
+                <div id="raw-json-error" class="hidden px-5 py-2.5 text-sm font-mono badge-danger border-x-0 border-b-0"></div>
+                <div class="shrink-0 px-5 py-3 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2 surface-card">
+                  <span class="text-xs font-mono" style="color: var(--text-muted);">Schema: [{ id, title, completed }]</span>
+                  <div class="flex items-center gap-2">
+                    <button
+                      id="cancel-raw-btn"
+                      type="button"
+                      class="px-3.5 py-2 rounded-lg text-sm font-medium surface-subtle hover:bg-[var(--bg-hover)] cursor-pointer"
+                      style="color: var(--text-secondary);"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      id="apply-raw-btn"
+                      type="button"
+                      class="btn-accent px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer"
+                    >
+                      Save Changes
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Inspector Footer Metadata Bar -->
+              <div
+                class="shrink-0 border-t border-[var(--border-hairline)] flex items-center justify-between gap-3 font-mono surface-elevated"
+                style="height: 44px; padding: 0 20px; font-size: 13px; color: var(--text-secondary);"
+              >
+                <div class="flex items-center gap-4">
+                  <span id="json-size-label">0 bytes</span>
+                  <span id="json-count-label">0 objects</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span id="json-validity-badge" class="inline-flex items-center gap-1.5 font-medium" style="color: var(--completed-fg);">
+                    <span class="w-2 h-2 rounded-full" style="background-color: var(--completed-fg);"></span>
+                    Valid JSON
+                  </span>
+                  <span id="json-sync-label" style="color: var(--text-muted);">Synced</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Simulated Interactive CLI Log Tab -->
+            <div id="tab-content-cli" class="hidden flex-col flex-1 min-h-0">
+              <div
+                id="cli-log-container"
+                class="flex-1 min-h-0 overflow-y-auto font-mono leading-relaxed flex flex-col gap-2"
+                style="font-size: 13.5px; padding: 20px 24px; background-color: #080c0c; color: #cbe0dd;"
+              ></div>
+
+              <!-- Interactive Mini CLI Command Runner -->
+              <form
+                id="cli-command-form"
+                class="shrink-0 border-t border-[var(--border-hairline)] flex items-center gap-2.5 surface-elevated"
+                style="height: 46px; padding: 0 16px;"
+              >
+                <span class="font-mono font-bold" style="color: var(--accent);">&gt;</span>
+                <input
+                  id="cli-command-input"
+                  type="text"
+                  placeholder="Type 1-5 or 'help' to run CLI menu..."
+                  autocomplete="off"
+                  class="flex-1 bg-transparent font-mono text-sm focus:outline-none min-w-0"
+                  style="color: var(--text-primary);"
+                  aria-label="Run simulated CLI command"
+                />
+                <button
+                  type="submit"
+                  class="px-3 py-1 rounded-md font-mono text-xs font-semibold cursor-pointer"
+                  style="background-color: var(--accent-soft); color: var(--accent);"
+                >
+                  Run
+                </button>
+              </form>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+    </main>
+
+    <!-- =========================================================
+         PINNED BOTTOM STATUS & SHORTCUTS BAR (44px tall)
+    ========================================================== -->
+    <footer
+      class="shrink-0 border-t border-[var(--border-hairline)] surface-card flex items-center justify-between gap-4 flex-wrap"
+      style="min-height: 44px; padding: 6px 24px; font-size: 13px; color: var(--text-muted);"
+    >
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <span class="inline-flex items-center gap-1.5">
+          <kbd class="font-mono px-2 py-0.5 rounded surface-subtle text-[11.5px] font-medium" style="color: var(--text-secondary);">Enter</kbd>
+          Add / Save
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <kbd class="font-mono px-2 py-0.5 rounded surface-subtle text-[11.5px] font-medium" style="color: var(--text-secondary);">Esc</kbd>
+          Cancel edit / Clear search
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <kbd class="font-mono px-2 py-0.5 rounded surface-subtle text-[11.5px] font-medium" style="color: var(--text-secondary);">/</kbd>
+          Search
+        </span>
+        <span class="hidden sm:inline">Double-click task title to edit inline</span>
+      </div>
+      <div class="hidden md:flex items-center gap-3 font-mono text-[12.5px]">
+        <span>Node.js CLI Companion</span>
+        <span style="color: var(--border-strong);">•</span>
+        <span id="footer-theme-label" style="color: var(--accent);">Carbon Teal</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-14 right-6 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'task_manager_cli_tasks_v2';
+      const THEME_KEY = 'task_manager_theme_v2';
+      const API_ENDPOINT = '/api/tasks';
+
+      const STARTER_TASKS = [
+        { id: 1, title: "Fix 'Compete Task' typo in showMenu()", completed: true },
+        { id: 2, title: 'Handle ENOENT in complete/delete/update', completed: false },
+        { id: 3, title: 'Add API endpoint for task.json', completed: false },
+        { id: 4, title: 'Test CLI task ID generation', completed: false },
+      ];
+
+      // State
+      let tasks = [];
+      let currentFilter = 'all';
+      let searchQuery = '';
+      let currentSort = 'id-asc';
+      let editingTaskId = null;
+      let inspectorOpen = true;
+      let activeTab = 'json';
+      let rawEditMode = false;
+      let apiMode = false;
+      let cliLogs = [];
+      let lastDeletedTask = null;
+      let lastClearedTasks = null;
+
+      // DOM References
+      const els = {
+        html: document.documentElement,
+        layoutGrid: document.getElementById('layout-grid'),
+        inspectorPanel: document.getElementById('inspector-panel'),
+        syncModeBadge: document.getElementById('sync-mode-badge'),
+        syncModeDot: document.getElementById('sync-mode-dot'),
+        syncModeLabel: document.getElementById('sync-mode-label'),
+        headerSearchBtn: document.getElementById('header-search-btn'),
+        headerImportBtn: document.getElementById('header-import-btn'),
+        headerExportBtn: document.getElementById('header-export-btn'),
+        toggleInspectorBtn: document.getElementById('toggle-inspector-btn'),
+        themeToggleBtn: document.getElementById('theme-toggle-btn'),
+        footerThemeLabel: document.getElementById('footer-theme-label'),
+        importFileInput: document.getElementById('import-file-input'),
+
+        statTotal: document.getElementById('stat-total'),
+        statCompleted: document.getElementById('stat-completed'),
+        statPending: document.getElementById('stat-pending'),
+        statPercent: document.getElementById('stat-percent'),
+        progressBarFill: document.getElementById('progress-bar-fill'),
+
+        addTaskForm: document.getElementById('add-task-form'),
+        newTaskInput: document.getElementById('new-task-input'),
+        nextIdPreview: document.getElementById('next-id-preview'),
+        addTaskError: document.getElementById('add-task-error'),
+
+        filterTabs: document.querySelectorAll('.filter-tab'),
+        countAll: document.getElementById('count-all'),
+        countPending: document.getElementById('count-pending'),
+        countCompleted: document.getElementById('count-completed'),
+        searchInput: document.getElementById('search-input'),
+        clearSearchBtn: document.getElementById('clear-search-btn'),
+        sortSelect: document.getElementById('sort-select'),
+
+        listSummary: document.getElementById('list-summary'),
+        clearCompletedBtn: document.getElementById('clear-completed-btn'),
+        taskList: document.getElementById('task-list'),
+        emptyState: document.getElementById('empty-state'),
+        emptyTitle: document.getElementById('empty-title'),
+        emptySubtitle: document.getElementById('empty-subtitle'),
+        emptyActionBtn: document.getElementById('empty-action-btn'),
+
+        inspectorTabs: document.querySelectorAll('.inspector-tab'),
+        jsonToolbarActions: document.getElementById('json-toolbar-actions'),
+        cliToolbarActions: document.getElementById('cli-toolbar-actions'),
+        tabContentJson: document.getElementById('tab-content-json'),
+        tabContentCli: document.getElementById('tab-content-cli'),
+        jsonViewer: document.getElementById('json-viewer'),
+        jsonRawEditor: document.getElementById('json-raw-editor'),
+        rawJsonTextarea: document.getElementById('raw-json-textarea'),
+        rawJsonError: document.getElementById('raw-json-error'),
+        toggleRawEditBtn: document.getElementById('toggle-raw-edit-btn'),
+        copyJsonBtn: document.getElementById('copy-json-btn'),
+        cancelRawBtn: document.getElementById('cancel-raw-btn'),
+        applyRawBtn: document.getElementById('apply-raw-btn'),
+        jsonSizeLabel: document.getElementById('json-size-label'),
+        jsonCountLabel: document.getElementById('json-count-label'),
+        jsonValidityBadge: document.getElementById('json-validity-badge'),
+        jsonSyncLabel: document.getElementById('json-sync-label'),
+
+        cliLogContainer: document.getElementById('cli-log-container'),
+        cliCommandForm: document.getElementById('cli-command-form'),
+        cliCommandInput: document.getElementById('cli-command-input'),
+        runViewTasksBtn: document.getElementById('run-view-tasks-btn'),
+        clearLogBtn: document.getElementById('clear-log-btn'),
+
+        toastContainer: document.getElementById('toast-container'),
+      };
+
+      // =====================================================================
+      // Helpers
+      // =====================================================================
+      function generateNextId(list) {
+        return list.length > 0 ? Math.max(...list.map((t) => t.id)) + 1 : 1;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function validateSchema(data) {
+        if (!Array.isArray(data)) {
+          return 'Root JSON must be an array of task objects.';
+        }
+        const seenIds = new Set();
+        for (let i = 0; i < data.length; i++) {
+          const item = data[i];
+          if (!item || typeof item !== 'object' || Array.isArray(item)) {
+            return `Item at index ${i} must be an object.`;
+          }
+          if (!Number.isInteger(item.id) || item.id < 1) {
+            return `Item at index ${i} must have a positive integer "id".`;
+          }
+          if (seenIds.has(item.id)) {
+            return `Duplicate task id #${item.id} found.`;
+          }
+          seenIds.add(item.id);
+          if (typeof item.title !== 'string') {
+            return `Item #${item.id} must have a string "title".`;
+          }
+          if (typeof item.completed !== 'boolean') {
+            return `Item #${item.id} must have a boolean "completed" field.`;
+          }
+        }
+        return null;
+      }
+
+      function addCliLog(type, message) {
+        const now = new Date();
+        const time = now.toTimeString().slice(0, 8);
+        cliLogs.push({ time, type, message });
+        if (cliLogs.length > 200) cliLogs.shift();
+        renderCliLog();
+      }
+
+      function showToast(message, options = {}) {
+        const { type = 'info', undoAction = null, duration = 5000 } = options;
+        const toast = document.createElement('div');
+        toast.className =
+          'pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-lg surface-card text-sm font-medium animate-task-enter';
+        toast.style.borderColor =
+          type === 'success'
+            ? 'var(--completed-border)'
+            : type === 'error'
+            ? 'var(--danger-border)'
+            : 'var(--border-hairline)';
+
+        const textSpan = document.createElement('span');
+        textSpan.style.color =
+          type === 'success'
+            ? 'var(--completed-fg)'
+            : type === 'error'
+            ? 'var(--danger-fg)'
+            : 'var(--text-primary)';
+        textSpan.textContent = message;
+        toast.appendChild(textSpan);
+
+        if (undoAction) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = 'Undo';
+          btn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer shrink-0';
+          btn.style.backgroundColor = 'var(--accent-soft)';
+          btn.style.color = 'var(--accent)';
+          btn.addEventListener('click', () => {
+            undoAction();
+            toast.remove();
+          });
+          toast.appendChild(btn);
+        }
+
+        els.toastContainer.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => toast.remove(), 260);
+        }, duration);
+      }
+
+      // =====================================================================
+      // Storage & Optional Node API Sync
+      // =====================================================================
+      async function probeApi() {
+        try {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 900);
+          const res = await fetch(API_ENDPOINT, { signal: controller.signal });
+          clearTimeout(timeout);
+          if (res.ok) {
+            const data = await res.json();
+            if (validateSchema(data) === null) {
+              apiMode = true;
+              tasks = data;
+              updateSyncBadge();
+              addCliLog('success', 'Connected to local Node.js API (/api/tasks)');
+              renderAll();
+              return true;
+            }
+          }
+        } catch (_err) {
+          // Silently fall back to localStorage
+        }
+        apiMode = false;
+        updateSyncBadge();
+        return false;
+      }
+
+      function updateSyncBadge() {
+        if (apiMode) {
+          els.syncModeBadge.className =
+            'inline-flex items-center gap-2 px-3 py-1 rounded-full font-mono font-medium badge-completed cursor-pointer transition-opacity hover:opacity-90';
+          els.syncModeDot.style.backgroundColor = 'var(--completed-fg)';
+          els.syncModeLabel.textContent = 'API Connected';
+        } else {
+          els.syncModeBadge.className =
+            'inline-flex items-center gap-2 px-3 py-1 rounded-full font-mono font-medium badge-pending cursor-pointer transition-opacity hover:opacity-90';
+          els.syncModeDot.style.backgroundColor = 'var(--pending-fg)';
+          els.syncModeLabel.textContent = 'Local Storage';
+        }
+      }
+
+      function persistLocal() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+          els.jsonSyncLabel.textContent = 'Synced';
+        } catch (_err) {
+          els.jsonSyncLabel.textContent = 'Storage full';
+        }
+      }
+
+      async function saveState(apiAction) {
+        persistLocal();
+        if (apiMode && apiAction) {
+          try {
+            await apiAction();
+          } catch (_err) {
+            addCliLog('warn', 'API sync failed — saved locally.');
+          }
+        }
+      }
+
+      function loadLocal() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (validateSchema(parsed) === null) {
+              tasks = parsed;
+              return;
+            }
+          }
+        } catch (_err) {
+          // Ignore corrupted storage
+        }
+        tasks = STARTER_TASKS.map((t) => ({ ...t }));
+        persistLocal();
+      }
+
+      // =====================================================================
+      // Safe DOM-based Syntax Highlighter (0% chance of &#039; bug!)
+      // =====================================================================
+      function createTokenSpan(className, text) {
+        const span = document.createElement('span');
+        span.className = className;
+        span.textContent = text;
+        return span;
+      }
+
+      function appendJsonLineTokens(container, lineText) {
+        const tokenRegex =
+          /("(?:\\.|[^"\\])*"(?:\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?|[{}\[\],])/g;
+        let lastIndex = 0;
+        let match;
+
+        while ((match = tokenRegex.exec(lineText)) !== null) {
+          if (match.index > lastIndex) {
+            container.appendChild(document.createTextNode(lineText.slice(lastIndex, match.index)));
+          }
+          const token = match[0];
+          if (token.startsWith('"')) {
+            if (token.endsWith(':')) {
+              container.appendChild(createTokenSpan('json-key', token.slice(0, -1)));
+              container.appendChild(createTokenSpan('json-brace', ':'));
+            } else {
+              container.appendChild(createTokenSpan('json-string', token));
+            }
+          } else if (token === 'true') {
+            container.appendChild(createTokenSpan('json-bool-true', token));
+          } else if (token === 'false') {
+            container.appendChild(createTokenSpan('json-bool-false', token));
+          } else if (token === 'null') {
+            container.appendChild(createTokenSpan('json-null', token));
+          } else if (/^[{}\[\],]$/.test(token)) {
+            container.appendChild(createTokenSpan('json-brace', token));
+          } else {
+            container.appendChild(createTokenSpan('json-number', token));
+          }
+          lastIndex = tokenRegex.lastIndex;
+        }
+
+        if (lastIndex < lineText.length) {
+          container.appendChild(document.createTextNode(lineText.slice(lastIndex)));
+        }
+      }
+
+      function renderSyntaxHighlightedJson(jsonStr) {
+        const fragment = document.createDocumentFragment();
+        const lines = jsonStr.split('\n');
+
+        lines.forEach((lineText, idx) => {
+          const row = document.createElement('div');
+          row.className = 'json-line';
+
+          const num = document.createElement('span');
+          num.className = 'json-line-num';
+          num.textContent = String(idx + 1);
+
+          const content = document.createElement('span');
+          content.className = 'json-line-content';
+          appendJsonLineTokens(content, lineText);
+
+          row.appendChild(num);
+          row.appendChild(content);
+          fragment.appendChild(row);
+        });
+
+        els.jsonViewer.innerHTML = '';
+        els.jsonViewer.appendChild(fragment);
+      }
+
+      // =====================================================================
+      // Rendering
+      // =====================================================================
+      function getVisibleTasks() {
+        const filtered = tasks.filter((t) => {
+          if (currentFilter === 'pending' && t.completed) return false;
+          if (currentFilter === 'completed' && !t.completed) return false;
+          if (searchQuery) {
+            const q = searchQuery.toLowerCase().trim();
+            if (
+              !t.title.toLowerCase().includes(q) &&
+              !(`#${t.id}`).includes(q) &&
+              !String(t.id).includes(q)
+            ) {
+              return false;
+            }
+          }
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (currentSort === 'id-asc') return a.id - b.id;
+          if (currentSort === 'id-desc') return b.id - a.id;
+          if (currentSort === 'pending-first') {
+            if (a.completed === b.completed) return a.id - b.id;
+            return a.completed ? 1 : -1;
+          }
+          if (currentSort === 'completed-first') {
+            if (a.completed === b.completed) return a.id - b.id;
+            return a.completed ? -1 : 1;
+          }
+          if (currentSort === 'title-asc') return a.title.localeCompare(b.title);
+          return a.id - b.id;
+        });
+
+        return filtered;
+      }
+
+      function renderStats() {
+        const total = tasks.length;
+        const completed = tasks.filter((t) => t.completed).length;
+        const pending = total - completed;
+        const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+        els.statTotal.textContent = String(total);
+        els.statCompleted.textContent = String(completed);
+        els.statPending.textContent = String(pending);
+        els.statPercent.textContent = `${pct}% complete`;
+        els.progressBarFill.style.width = `${pct}%`;
+
+        els.countAll.textContent = String(total);
+        els.countPending.textContent = String(pending);
+        els.countCompleted.textContent = String(completed);
+        els.nextIdPreview.textContent = `Next ID: #${generateNextId(tasks)}`;
+        els.clearCompletedBtn.classList.toggle('hidden', completed === 0);
+      }
+
+      function renderTaskList() {
+        const visible = getVisibleTasks();
+        els.listSummary.textContent = `Showing ${visible.length} of ${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}`;
+        els.taskList.innerHTML = '';
+
+        if (visible.length === 0) {
+          els.emptyState.classList.remove('hidden');
+          if (tasks.length === 0) {
+            els.emptyTitle.textContent = 'No tasks yet';
+            els.emptySubtitle.textContent =
+              'Add your first task above or load starter developer tasks to get going.';
+            els.emptyActionBtn.classList.remove('hidden');
+          } else {
+            els.emptyTitle.textContent = 'No matching tasks';
+            els.emptySubtitle.textContent =
+              'Try adjusting your search query or switching the active status filter.';
+            els.emptyActionBtn.classList.add('hidden');
+          }
+          return;
+        }
+
+        els.emptyState.classList.add('hidden');
+        const fragment = document.createDocumentFragment();
+
+        visible.forEach((task) => {
+          const li = document.createElement('li');
+          li.dataset.taskId = String(task.id);
+          li.className = 'task-row animate-task-enter group flex items-center gap-4 transition-colors';
+          li.style.padding = '16px 20px';
+          li.style.borderColor = 'var(--border-hairline)';
+
+          if (editingTaskId === task.id) {
+            const idBadge = document.createElement('span');
+            idBadge.className = 'font-mono font-medium px-2.5 py-1 rounded-md surface-subtle shrink-0';
+            idBadge.style.fontSize = '13px';
+            idBadge.style.color = 'var(--text-secondary)';
+            idBadge.textContent = `#${task.id}`;
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = task.title;
+            input.className = 'flex-1 px-3.5 py-2 rounded-lg surface-subtle focus:outline-none min-w-0';
+            input.style.fontSize = '16px';
+            input.style.color = 'var(--text-primary)';
+            input.style.borderColor = 'var(--focus-ring)';
+            input.setAttribute('aria-label', 'Edit task title');
+
+            const btnWrap = document.createElement('div');
+            btnWrap.className = 'flex items-center gap-2 shrink-0';
+
+            const saveBtn = document.createElement('button');
+            saveBtn.type = 'button';
+            saveBtn.textContent = 'Save';
+            saveBtn.className = 'btn-accent px-3.5 py-2 rounded-lg text-sm font-semibold cursor-pointer';
+
+            const cancelBtn = document.createElement('button');
+            cancelBtn.type = 'button';
+            cancelBtn.textContent = 'Cancel';
+            cancelBtn.className = 'px-3 py-2 rounded-lg text-sm font-medium surface-subtle hover:bg-[var(--bg-hover)] cursor-pointer';
+            cancelBtn.style.color = 'var(--text-secondary)';
+
+            const commitEdit = () => updateTaskTitle(task.id, input.value);
+            saveBtn.addEventListener('click', commitEdit);
+            cancelBtn.addEventListener('click', () => {
+              editingTaskId = null;
+              renderTaskList();
+            });
+            input.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                commitEdit();
+              } else if (e.key === 'Escape') {
+                editingTaskId = null;
+                renderTaskList();
+              }
+            });
+
+            btnWrap.appendChild(saveBtn);
+            btnWrap.appendChild(cancelBtn);
+            li.appendChild(idBadge);
+            li.appendChild(input);
+            li.appendChild(btnWrap);
+            fragment.appendChild(li);
+
+            requestAnimationFrame(() => {
+              input.focus();
+              input.setSelectionRange(input.value.length, input.value.length);
+            });
+            return;
+          }
+
+          // Circular check button (26px)
+          const checkBtn = document.createElement('button');
+          checkBtn.type = 'button';
+          checkBtn.className = 'rounded-full border-2 flex items-center justify-center shrink-0 transition-all cursor-pointer focus-ring';
+          checkBtn.style.width = '26px';
+          checkBtn.style.height = '26px';
+          if (task.completed) {
+            checkBtn.style.backgroundColor = 'var(--completed-fg)';
+            checkBtn.style.borderColor = 'var(--completed-fg)';
+            checkBtn.style.color = '#04211d';
+            checkBtn.innerHTML =
+              '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>';
+          } else {
+            checkBtn.style.borderColor = 'var(--text-muted)';
+            checkBtn.style.color = 'transparent';
+          }
+          checkBtn.setAttribute('aria-label', task.completed ? 'Mark as pending' : 'Mark as completed');
+          checkBtn.title = task.completed ? 'Mark as pending' : 'Mark as completed';
+          checkBtn.addEventListener('click', () => toggleTaskCompleted(task.id));
+
+          // ID Pill
+          const idBadge = document.createElement('span');
+          idBadge.className = 'font-mono font-medium px-2.5 py-1 rounded-md surface-subtle shrink-0';
+          idBadge.style.fontSize = '13px';
+          idBadge.style.color = 'var(--text-secondary)';
+          idBadge.textContent = `#${task.id}`;
+
+          // Task Title (16px) — safely set via textContent!
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'flex-1 min-w-0 break-words cursor-pointer select-none transition-all';
+          titleSpan.style.fontSize = '16px';
+          titleSpan.style.color = task.completed ? 'var(--text-muted)' : 'var(--text-primary)';
+          titleSpan.style.fontWeight = task.completed ? '400' : '500';
+          if (task.completed) titleSpan.style.textDecoration = 'line-through';
+          titleSpan.textContent = task.title;
+          titleSpan.title = 'Double-click to edit inline';
+          titleSpan.addEventListener('dblclick', () => {
+            editingTaskId = task.id;
+            renderTaskList();
+          });
+
+          // Status Pill Badge (13px)
+          const statusBtn = document.createElement('button');
+          statusBtn.type = 'button';
+          statusBtn.className = `hidden sm:inline-flex items-center px-3 py-1 rounded-full font-medium shrink-0 cursor-pointer transition-opacity hover:opacity-85 ${
+            task.completed ? 'badge-completed' : 'badge-pending'
+          }`;
+          statusBtn.style.fontSize = '13px';
+          statusBtn.textContent = task.completed ? 'Completed' : 'Pending';
+          statusBtn.title = 'Click to toggle status';
+          statusBtn.addEventListener('click', () => toggleTaskCompleted(task.id));
+
+          // Inline Edit / Delete Action Buttons
+          const actions = document.createElement('div');
+          actions.className =
+            'flex items-center gap-1 shrink-0 opacity-100 sm:opacity-60 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'p-2 rounded-lg transition-colors cursor-pointer focus-ring hover:bg-[var(--accent-soft)]';
+          editBtn.style.color = 'var(--text-secondary)';
+          editBtn.setAttribute('aria-label', `Edit task #${task.id}`);
+          editBtn.title = 'Edit task';
+          editBtn.innerHTML =
+            '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
+          editBtn.addEventListener('click', () => {
+            editingTaskId = task.id;
+            renderTaskList();
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'p-2 rounded-lg transition-colors cursor-pointer focus-ring hover:bg-[var(--danger-bg)]';
+          delBtn.style.color = 'var(--danger-fg)';
+          delBtn.setAttribute('aria-label', `Delete task #${task.id}`);
+          delBtn.title = 'Delete task';
+          delBtn.innerHTML =
+            '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>';
+          delBtn.addEventListener('click', () => deleteTask(task.id));
+
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+
+          li.appendChild(checkBtn);
+          li.appendChild(idBadge);
+          li.appendChild(titleSpan);
+          li.appendChild(statusBtn);
+          li.appendChild(actions);
+          fragment.appendChild(li);
+        });
+
+        els.taskList.appendChild(fragment);
+      }
+
+      function renderJsonInspector() {
+        const pretty = JSON.stringify(tasks, null, 2);
+        renderSyntaxHighlightedJson(pretty);
+        const bytes = new Blob([pretty]).size;
+        els.jsonSizeLabel.textContent = `${bytes} bytes`;
+        els.jsonCountLabel.textContent = `${tasks.length} ${tasks.length === 1 ? 'object' : 'objects'}`;
+        if (!rawEditMode) {
+          els.rawJsonTextarea.value = pretty;
+        }
+      }
+
+      function renderCliLog() {
+        const fragment = document.createDocumentFragment();
+        cliLogs.forEach((entry) => {
+          const line = document.createElement('div');
+          line.className = 'flex items-start gap-2.5';
+
+          const ts = document.createElement('span');
+          ts.className = 'shrink-0 opacity-45 select-none';
+          ts.textContent = `[${entry.time}]`;
+
+          const msg = document.createElement('span');
+          msg.className = 'break-words min-w-0';
+          if (entry.type === 'cmd') msg.style.color = '#5eead4';
+          else if (entry.type === 'success') msg.style.color = '#34d399';
+          else if (entry.type === 'warn') msg.style.color = '#fbbf24';
+          else if (entry.type === 'error') msg.style.color = '#fb7185';
+          else msg.style.color = '#cbe0dd';
+          msg.textContent = entry.message;
+
+          line.appendChild(ts);
+          line.appendChild(msg);
+          fragment.appendChild(line);
+        });
+        els.cliLogContainer.innerHTML = '';
+        els.cliLogContainer.appendChild(fragment);
+        els.cliLogContainer.scrollTop = els.cliLogContainer.scrollHeight;
+      }
+
+      function renderAll() {
+        renderStats();
+        renderTaskList();
+        renderJsonInspector();
+      }
+
+      // =====================================================================
+      // CRUD Actions (matching Node.js CLI)
+      // =====================================================================
+      function addTask(rawTitle) {
+        const title = rawTitle.trim();
+        if (!title) {
+          els.addTaskError.classList.remove('hidden');
+          els.newTaskInput.focus();
+          return;
+        }
+        els.addTaskError.classList.add('hidden');
+        const newTask = {
+          id: generateNextId(tasks),
+          title,
+          completed: false,
+        };
+        tasks.push(newTask);
+        els.newTaskInput.value = '';
+        addCliLog('cmd', `> 1. Add Task — "${title}"`);
+        addCliLog('success', 'Task added successfully!');
+        saveState(() =>
+          fetch(API_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newTask),
+          })
+        );
+        renderAll();
+        showToast(`Added task #${newTask.id}`, { type: 'success', duration: 2500 });
+      }
+
+      function toggleTaskCompleted(id) {
+        const task = tasks.find((t) => t.id === id);
+        if (!task) return;
+        task.completed = !task.completed;
+        addCliLog('cmd', `> 3. Complete Task — #${id}`);
+        addCliLog(
+          task.completed ? 'success' : 'info',
+          task.completed ? 'Task marked as completed!' : `Task #${id} marked as pending.`
+        );
+        saveState(() =>
+          fetch(`${API_ENDPOINT}/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(task),
+          })
+        );
+        renderAll();
+      }
+
+      function updateTaskTitle(id, newTitle) {
+        const trimmed = newTitle.trim();
+        const task = tasks.find((t) => t.id === id);
+        if (!task) return;
+        if (!trimmed) {
+          editingTaskId = null;
+          renderTaskList();
+          return;
+        }
+        task.title = trimmed;
+        editingTaskId = null;
+        addCliLog('cmd', `> 5. Update Task — #${id}`);
+        addCliLog('success', 'Task updated successfully!');
+        saveState(() =>
+          fetch(`${API_ENDPOINT}/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(task),
+          })
+        );
+        renderAll();
+        showToast(`Updated task #${id}`, { type: 'success', duration: 2500 });
+      }
+
+      function deleteTask(id) {
+        const idx = tasks.findIndex((t) => t.id === id);
+        if (idx === -1) return;
+        lastDeletedTask = { task: { ...tasks[idx] }, index: idx };
+        tasks = tasks.filter((t) => t.id !== id);
+        addCliLog('cmd', `> 4. Delete Task — #${id}`);
+        addCliLog('warn', 'updation of list is completed!');
+        saveState(() => fetch(`${API_ENDPOINT}/${id}`, { method: 'DELETE' }));
+        renderAll();
+        showToast(`Deleted task #${id}`, {
+          type: 'info',
+          undoAction: () => {
+            if (!lastDeletedTask) return;
+            tasks.splice(lastDeletedTask.index, 0, lastDeletedTask.task);
+            tasks.sort((a, b) => a.id - b.id);
+            addCliLog('info', `Restored task #${lastDeletedTask.task.id}`);
+            lastDeletedTask = null;
+            saveState();
+            renderAll();
+          },
+        });
+      }
+
+      function clearCompleted() {
+        const completed = tasks.filter((t) => t.completed);
+        if (completed.length === 0) return;
+        lastClearedTasks = completed.map((t) => ({ ...t }));
+        tasks = tasks.filter((t) => !t.completed);
+        addCliLog('warn', `Cleared ${completed.length} completed task(s).`);
+        saveState();
+        renderAll();
+        showToast(`Cleared ${completed.length} completed task(s)`, {
+          type: 'info',
+          undoAction: () => {
+            if (!lastClearedTasks) return;
+            tasks = tasks.concat(lastClearedTasks).sort((a, b) => a.id - b.id);
+            lastClearedTasks = null;
+            addCliLog('info', 'Restored cleared completed tasks.');
+            saveState();
+            renderAll();
+          },
+        });
+      }
+
+      // =====================================================================
+      // Theme Management
+      // =====================================================================
+      function applyTheme(mode) {
+        if (mode === 'light') {
+          els.html.classList.remove('dark');
+          els.footerThemeLabel.textContent = 'Daylight Teal';
+        } else {
+          els.html.classList.add('dark');
+          els.footerThemeLabel.textContent = 'Carbon Teal';
+        }
+        try {
+          localStorage.setItem(THEME_KEY, mode);
+        } catch (_err) {}
+      }
+
+      // =====================================================================
+      // Event Listeners
+      // =====================================================================
+      els.addTaskForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        addTask(els.newTaskInput.value);
+      });
+
+      els.newTaskInput.addEventListener('input', () => {
+        if (!els.addTaskError.classList.contains('hidden')) {
+          els.addTaskError.classList.add('hidden');
+        }
+      });
+
+      els.filterTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          currentFilter = tab.dataset.filter;
+          els.filterTabs.forEach((t) => {
+            const active = t.dataset.filter === currentFilter;
+            t.setAttribute('aria-selected', String(active));
+            if (active) {
+              t.style.backgroundColor = 'var(--accent)';
+              t.style.color = 'var(--accent-text-on-solid)';
+              t.style.fontWeight = '600';
+            } else {
+              t.style.backgroundColor = 'transparent';
+              t.style.color = 'var(--text-secondary)';
+              t.style.fontWeight = '500';
+            }
+          });
+          renderTaskList();
+        });
+      });
+
+      els.searchInput.addEventListener('input', () => {
+        searchQuery = els.searchInput.value;
+        els.clearSearchBtn.classList.toggle('hidden', !searchQuery);
+        renderTaskList();
+      });
+
+      els.clearSearchBtn.addEventListener('click', () => {
+        searchQuery = '';
+        els.searchInput.value = '';
+        els.clearSearchBtn.classList.add('hidden');
+        renderTaskList();
+        els.searchInput.focus();
+      });
+
+      els.headerSearchBtn.addEventListener('click', () => els.searchInput.focus());
+
+      els.sortSelect.addEventListener('change', () => {
+        currentSort = els.sortSelect.value;
+        renderTaskList();
+      });
+
+      els.clearCompletedBtn.addEventListener('click', clearCompleted);
+
+      els.emptyActionBtn.addEventListener('click', () => {
+        tasks = STARTER_TASKS.map((t) => ({ ...t }));
+        addCliLog('info', 'Loaded 4 starter developer tasks.');
+        saveState();
+        renderAll();
+      });
+
+      // Inspector Toggle
+      els.toggleInspectorBtn.addEventListener('click', () => {
+        inspectorOpen = !inspectorOpen;
+        if (inspectorOpen) {
+          els.inspectorPanel.classList.remove('hidden');
+          els.layoutGrid.classList.remove('inspector-closed');
+        } else {
+          els.inspectorPanel.classList.add('hidden');
+          els.layoutGrid.classList.add('inspector-closed');
+        }
+      });
+
+      // Inspector Tabs
+      els.inspectorTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          activeTab = tab.dataset.tab;
+          els.inspectorTabs.forEach((t) => {
+            const active = t.dataset.tab === activeTab;
+            if (active) {
+              t.style.backgroundColor = 'var(--accent-soft)';
+              t.style.color = 'var(--accent)';
+              t.style.borderColor = 'var(--completed-border)';
+              t.style.fontWeight = '600';
+            } else {
+              t.style.backgroundColor = 'transparent';
+              t.style.color = 'var(--text-secondary)';
+              t.style.borderColor = 'transparent';
+              t.style.fontWeight = '500';
+            }
+          });
+          const isJson = activeTab === 'json';
+          els.tabContentJson.classList.toggle('hidden', !isJson);
+          els.jsonToolbarActions.classList.toggle('hidden', !isJson);
+          els.tabContentCli.classList.toggle('hidden', isJson);
+          els.cliToolbarActions.classList.toggle('hidden', isJson);
+        });
+      });
+
+      // Raw JSON Editor
+      function setRawEditMode(enabled) {
+        rawEditMode = enabled;
+        els.jsonViewer.classList.toggle('hidden', enabled);
+        els.jsonRawEditor.classList.toggle('hidden', !enabled);
+        els.jsonRawEditor.classList.toggle('flex', enabled);
+        els.rawJsonError.classList.add('hidden');
+        els.toggleRawEditBtn.textContent = enabled ? 'View Mode' : 'Edit Raw';
+        if (enabled) {
+          els.rawJsonTextarea.value = JSON.stringify(tasks, null, 2);
+          els.rawJsonTextarea.focus();
+        } else {
+          els.jsonValidityBadge.innerHTML =
+            '<span class="w-2 h-2 rounded-full" style="background-color: var(--completed-fg);"></span>Valid JSON';
+          els.jsonValidityBadge.style.color = 'var(--completed-fg)';
+        }
+      }
+
+      els.toggleRawEditBtn.addEventListener('click', () => setRawEditMode(!rawEditMode));
+      els.cancelRawBtn.addEventListener('click', () => setRawEditMode(false));
+
+      els.rawJsonTextarea.addEventListener('input', () => {
+        try {
+          const parsed = JSON.parse(els.rawJsonTextarea.value);
+          const err = validateSchema(parsed);
+          if (err) throw new Error(err);
+          els.rawJsonError.classList.add('hidden');
+          els.jsonValidityBadge.innerHTML =
+            '<span class="w-2 h-2 rounded-full" style="background-color: var(--completed-fg);"></span>Valid JSON';
+          els.jsonValidityBadge.style.color = 'var(--completed-fg)';
+        } catch (err) {
+          els.rawJsonError.textContent = err.message;
+          els.rawJsonError.classList.remove('hidden');
+          els.jsonValidityBadge.innerHTML =
+            '<span class="w-2 h-2 rounded-full" style="background-color: var(--danger-fg);"></span>Invalid JSON';
+          els.jsonValidityBadge.style.color = 'var(--danger-fg)';
+        }
+      });
+
+      els.applyRawBtn.addEventListener('click', () => {
+        try {
+          const parsed = JSON.parse(els.rawJsonTextarea.value);
+          const err = validateSchema(parsed);
+          if (err) throw new Error(err);
+          tasks = parsed;
+          setRawEditMode(false);
+          addCliLog('success', 'Applied raw task.json edits.');
+          saveState();
+          renderAll();
+          showToast('Saved raw task.json changes', { type: 'success', duration: 2500 });
+        } catch (err) {
+          els.rawJsonError.textContent = err.message;
+          els.rawJsonError.classList.remove('hidden');
+        }
+      });
+
+      // Copy JSON (iFrame-safe)
+      els.copyJsonBtn.addEventListener('click', () => {
+        const pretty = JSON.stringify(tasks, null, 2);
+        const temp = document.createElement('textarea');
+        temp.value = pretty;
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand('copy');
+          const orig = els.copyJsonBtn.textContent;
+          els.copyJsonBtn.textContent = 'Copied!';
+          setTimeout(() => {
+            els.copyJsonBtn.textContent = orig;
+          }, 1500);
+          showToast('Copied task.json to clipboard', { type: 'success', duration: 2500 });
+        } catch (_err) {
+          showToast('Unable to copy automatically', { type: 'error' });
+        }
+        temp.remove();
+      });
+
+      // Export & Import task.json
+      els.headerExportBtn.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(tasks, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'task.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        addCliLog('success', 'Exported task.json');
+        showToast('Downloaded task.json', { type: 'success', duration: 2500 });
+      });
+
+      els.headerImportBtn.addEventListener('click', () => els.importFileInput.click());
+      els.importFileInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            const err = validateSchema(parsed);
+            if (err) throw new Error(err);
+            tasks = parsed;
+            addCliLog('success', `Imported ${tasks.length} tasks from ${file.name}`);
+            saveState();
+            renderAll();
+            showToast(`Imported ${tasks.length} tasks`, { type: 'success' });
+          } catch (err) {
+            showToast(`Import failed: ${err.message}`, { type: 'error' });
+          }
+          els.importFileInput.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      // CLI Log & Mini Runner
+      function runViewTasks() {
+        addCliLog('cmd', '> 2. View Tasks');
+        if (tasks.length === 0) {
+          addCliLog('warn', 'No tasks found!');
+        } else {
+          tasks.forEach((t) => {
+            addCliLog('info', `${t.id}. ${t.title} - ${t.completed ? 'Completed' : 'Pending'}`);
+          });
+        }
+      }
+
+      els.runViewTasksBtn.addEventListener('click', runViewTasks);
+      els.clearLogBtn.addEventListener('click', () => {
+        cliLogs = [];
+        renderCliLog();
+      });
+
+      els.cliCommandForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cmd = els.cliCommandInput.value.trim();
+        els.cliCommandInput.value = '';
+        if (!cmd) return;
+        if (cmd === 'help') {
+          addCliLog('info', '===== TASK MANAGER =====');
+          addCliLog('info', '1. Add Task | 2. View Tasks | 3. Complete Task | 4. Delete Task | 5. Update Task');
+        } else if (cmd === '2') {
+          runViewTasks();
+        } else if (cmd === '1') {
+          addCliLog('info', 'Focusing Add Task input above...');
+          els.newTaskInput.focus();
+        } else if (['3', '4', '5'].includes(cmd)) {
+          addCliLog('info', `Choice ${cmd} ready — use the task controls on the left or double-click a title.`);
+        } else {
+          addCliLog('warn', 'Enter a valid choice (1-5 or "help")');
+        }
+      });
+
+      // Theme Toggle
+      els.themeToggleBtn.addEventListener('click', () => {
+        const next = els.html.classList.contains('dark') ? 'light' : 'dark';
+        applyTheme(next);
+      });
+
+      // Sync badge re-check
+      els.syncModeBadge.addEventListener('click', async () => {
+        const ok = await probeApi();
+        showToast(ok ? 'Connected to /api/tasks' : 'No local API found — using Local Storage', {
+          type: ok ? 'success' : 'info',
+          duration: 3000,
+        });
+      });
+
+      // Global Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement?.tagName;
+        const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+        if (e.key === '/' && !isTyping) {
+          e.preventDefault();
+          els.searchInput.focus();
+        } else if (e.key === 'Escape') {
+          if (rawEditMode) {
+            setRawEditMode(false);
+          } else if (editingTaskId !== null) {
+            editingTaskId = null;
+            renderTaskList();
+          } else if (searchQuery) {
+            searchQuery = '';
+            els.searchInput.value = '';
+            els.clearSearchBtn.classList.add('hidden');
+            renderTaskList();
+          }
+        }
+      });
+
+      // =====================================================================
+      // Boot
+      // =====================================================================
+      const savedTheme = (() => {
+        try {
+          return localStorage.getItem(THEME_KEY);
+        } catch (_err) {
+          return null;
+        }
+      })();
+      applyTheme(savedTheme === 'light' ? 'light' : 'dark');
+
+      loadLocal();
+      addCliLog('info', '===== TASK MANAGER =====');
+      addCliLog('info', 'Loaded task.json companion UI (type "help" below).');
+      renderAll();
+      probeApi();
+    })();
+  </script>
+</body>
+</html>
