@@ -130,9 +130,49 @@ async function deleteTask() {
     })
 }
 
+async function updateTask() {
+    rl.question("Enter the task id to update it :" , async(input)=>{
+        try{
+            const data = await fs.readFile('task.json' , 'utf-8')
+            let data_coming = JSON.parse(data);
+
+            const updateId = data_coming.find((task)=>{
+                return task.id === Number(input);
+            })
+
+            if (updateId) {
+                rl.question("Enter the updated task: ", async (updatedInput) => {
+                    try {
+                        updateId.title = updatedInput;
+                        await fs.writeFile(
+                            'task.json',
+                            JSON.stringify(data_coming, null, 2)
+                        );
+                        console.log("Task updated successfully!");
+                    }
+                    catch (err) {
+                        console.log(err);
+                    }
+                    showMenu();
+                });
+
+                return;
+            }
+            else {
+                console.log("Enter a valid ID");
+            }
+        }
+        catch (err) {
+            console.log(err);
+        }
+
+        showMenu();
+    });
+}
+
 
 function showMenu() {
-    console.log("===== TASK MANAGER ===== \n 1. Add Task \n 2. View Tasks \n 3. Compete Task \n 4. Delete Task \n 5. Exit");
+    console.log("===== TASK MANAGER ===== \n 1. Add Task \n 2. View Tasks \n 3. Compete Task \n 4. Delete Task \n 5. Update Task \n 6. Exit");
 
     rl.question("Enter your choice: ", (value) => {
         if (value == 1) {
@@ -147,7 +187,10 @@ function showMenu() {
         else if( value == 4){
             deleteTask();
         }
-        else if (value == 5) {
+        else if (value == 5){
+            updateTask();
+        }
+        else if (value == 6) {
             rl.close();
         }
         else {
