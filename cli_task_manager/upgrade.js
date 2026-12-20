@@ -81,14 +81,19 @@ async function completeTask() {
 
             let found = false;
 
-            for (let index = 0; index < data_modelling.length; index++) {
-                if(Number(input) == data_modelling[index].id){
-                    data_modelling[index].completed = true;
-                    found = true;
-                    break;
-                }
-            }
-            if(found){
+            // for (let index = 0; index < data_modelling.length; index++) {
+            //     if(Number(input) == data_modelling[index].id){
+            //         data_modelling[index].completed = true;
+            //         found = true;
+            //         break;
+            //     }
+            // }
+
+            const task = data_modelling.find(
+                (task)=> task.id === Number(input)
+            );
+            if(task){
+                task.completed = true;
                 await fs.writeFile('task.json', JSON.stringify(data_modelling, null, 2));
                 console.log("Task marked as completed!");
             }
@@ -106,7 +111,7 @@ async function completeTask() {
 }
 
 function showMenu() {
-    console.log("===== TASK MANAGER ===== \n 1. Add Task \n 2. View Tasks \n 3. Compete Task \n 4. Exit");
+    console.log("===== TASK MANAGER ===== \n 1. Add Task \n 2. View Tasks \n 3. Compete Task \n 4. Delete Task \n 5. Exit");
 
     rl.question("Enter your choice: ", (value) => {
         if (value == 1) {
