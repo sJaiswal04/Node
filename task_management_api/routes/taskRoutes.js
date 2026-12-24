@@ -6,7 +6,7 @@ import {
     createTask,
     updateTask,
     deleteTask
-} from "../controllers/taskController.js";
+} from "/Users/shubhamjaiswal/Desktop/react/harkirat_try/task_management_api/controllers/taskCollectors.js";
 
 const router = express.Router();
 

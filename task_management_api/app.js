@@ -1,6 +1,6 @@
 import express from "express";
 import taskRoutes from "./routes/taskRoutes.js";
-import logger from "./middleware/logger.js";
+import logger from "../task_management_api/middleware/loggers.js";
 
 const app = express();
 const PORT = 3000;
